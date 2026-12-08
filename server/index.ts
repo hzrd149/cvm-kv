@@ -3,7 +3,7 @@ import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { bytesToHex, hexToBytes } from 'nostr-tools/utils';
-import { nprofileEncode } from 'nostr-tools/nip19';
+import { decode, nprofileEncode } from 'nostr-tools/nip19';
 import { normalizeToPubkey } from 'applesauce-core/helpers/pointers';
 import { EncryptionMode } from '@contextvm/sdk/core';
 import { ApplesauceRelayPool } from '@contextvm/sdk/relay';
@@ -28,6 +28,29 @@ export function parseAllowedPubkeys(value = ''): Set<string> {
   return allowed;
 }
 
+export async function loadServerKey(dir: string, env: NodeJS.ProcessEnv) {
+  const configured = env.KV_NSEC?.trim();
+  const file = env.KV_NSEC_FILE?.trim();
+  if (configured && file) throw Error('Set either KV_NSEC or KV_NSEC_FILE, not both');
+  const path = file || join(dir, 'server.key');
+  if (!configured && !file && !existsSync(path)) {
+    writeFileSync(path, bytesToHex(generateSecretKey()), { mode: 0o600, flag: 'wx' });
+  }
+  const value = configured || (await Bun.file(path).text()).trim();
+  try {
+    let secret = value.toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(secret)) {
+      const decoded = decode(value);
+      if (decoded.type !== 'nsec') throw Error();
+      secret = bytesToHex(decoded.data);
+    }
+    return { secret, pubkey: getPublicKey(hexToBytes(secret)) };
+  } catch {
+    const source = configured ? 'KV_NSEC' : file ? 'KV_NSEC_FILE' : 'server.key';
+    throw Error(`Invalid server key in ${source}: expected an nsec or 64-character hex secret`);
+  }
+}
+
 export async function start(env = process.env) {
   const dir = env.DATA_DIR ?? '.data';
   const relays = (env.RELAYS ?? '').split(',').map(s => s.trim());
@@ -37,10 +60,7 @@ export async function start(env = process.env) {
   const allowed = parseAllowedPubkeys(env.ALLOW_PUBKEYS);
   const announce = env.ANNOUNCE === '1';
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const path = join(dir, 'server.key');
-  if (!existsSync(path)) writeFileSync(path, bytesToHex(generateSecretKey()), { mode: 0o600, flag: 'wx' });
-  const secret = (await Bun.file(path).text()).trim();
-  const pubkey = getPublicKey(hexToBytes(secret));
+  const { secret, pubkey } = await loadServerKey(dir, env);
   if (env.DATABASE_URL && !/^postgres(?:ql)?:\/\//.test(env.DATABASE_URL)) throw Error('DATABASE_URL must be a PostgreSQL URL');
   log(`Opening ${env.DATABASE_URL ? 'PostgreSQL' : 'SQLite'} KV store; ${allowed.size} allowed public keys`);
   const store = env.DATABASE_URL

@@ -46,6 +46,8 @@ Set environment variables in the shell or a root `.env` file.
 | `RELAYS` | Required; no default | Comma-separated `ws://` or `wss://` relay URLs. Rename any previous `RELAY` setting to `RELAYS`. |
 | `ANNOUNCE` | Off | `1` publishes the server profile, relay list, and tool announcements for discovery. Unlisted servers still accept direct connections. Turning this off does not retract previous announcements. |
 | `DATA_DIR` | `.data` | Directory containing `server.key`, `auth.sqlite`, and, with default storage, `kv.sqlite`. |
+| `KV_NSEC` | Unset | Server signing key as an `nsec` or 64-character hex secret. Overrides `DATA_DIR/server.key` without writing to it. |
+| `KV_NSEC_FILE` | Unset | Read the same key formats from a mounted secret file. Set this or `KV_NSEC`, not both. If both are empty, the server reuses or generates `DATA_DIR/server.key`. |
 | `DATABASE_URL` | Unset (SQLite) | PostgreSQL connection URL for KV data. The database must exist; the server creates `cvm_kv_entries`. |
 
 Preserve `DATA_DIR` across restarts, including when using PostgreSQL: it holds the server identity that clients reconnect to and the login state. Changing `DATABASE_URL` selects a different store; it does not migrate existing data. Both backends support atomic bulk mutations and cursor scans. Arbitrary Keyv adapters are not interchangeable server backends.
