@@ -3,6 +3,7 @@ WORKDIR /app
 
 COPY package.json bun.lock ./
 COPY client/package.json client/
+COPY napplet/package.json napplet/
 COPY spec/package.json spec/
 COPY server/package.json server/
 RUN bun install --frozen-lockfile --production --filter @cvm-kv/server \

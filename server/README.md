@@ -24,17 +24,17 @@ Copy the `nprofile` from the `Server address:` log into the waiting client. Star
 
 ### Docker
 
-Build from the repository root and run with a named volume:
+Pull the server image and run it with a named volume:
 
 ```sh
-docker build -t cvm-kv:local .
+docker pull ghcr.io/hzrd149/cvm-kv:latest
 docker run --rm --name cvm-kv --env-file .env \
-  -v cvm-kv-data:/data cvm-kv:local
+  -v cvm-kv-data:/data ghcr.io/hzrd149/cvm-kv:latest
 ```
 
 The process runs as `bun` and makes outbound relay connections; it needs no published port. Reuse the volume to retain the identity, login state and SQLite data. Inside the container, `localhost` refers to the container itself. Clients also use the configured URLs as relay hints, so choose addresses that resolve from both locations.
 
-Use the local build before the first image release. Maintainers: see the [release checklist](../README.md#releases) for GHCR publishing.
+`latest` tracks `master`. To pin a build, use `sha-<short-commit>` or a [release version](../README.md#releases). The image supports Linux amd64 and arm64.
 
 ### Environment
 

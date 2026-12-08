@@ -5,6 +5,8 @@
 !deno.json
 !client/
 !client/package.json
+!napplet/
+!napplet/package.json
 !spec/
 !spec/package.json
 !spec/protocol.ts
