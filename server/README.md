@@ -4,19 +4,37 @@ Run these commands from the **repository root**. You need Bun, a reachable Nostr
 
 ```sh
 bun install --frozen-lockfile
-ALLOW_PUBKEYS="$USER_HEX_PUBKEY" bun start
+RELAYS="$RELAY_URLS" ALLOW_PUBKEYS="$USER_HEX_PUBKEY" bun start
 ```
 
-Set `USER_HEX_PUBKEY` to your user's public key before running the example. The server prints an `nprofile` containing its pubkey and relay hints. Give that address to the [client](../client/README.md); public discovery is optional.
+Set `RELAY_URLS` to your comma-separated relay URLs and `USER_HEX_PUBKEY` to your user's public key before running the examples. The server prints an `nprofile` containing its pubkey and the configured relay hints. Give that address to the [client](../client/README.md); public discovery is optional.
 
 ## Configuration
+
+### Docker
+
+Build from the repository root and run with a named volume:
+
+```sh
+docker build -t cvm-kv:local .
+docker run --rm --name cvm-kv \
+  -e RELAYS="$RELAY_URLS" \
+  -e ALLOW_PUBKEYS="$USER_HEX_PUBKEY" \
+  -v cvm-kv-data:/data cvm-kv:local
+```
+
+The process runs as `bun` and makes outbound relay connections; it needs no published port. Reuse the volume to retain the identity, login state and SQLite data. The configured relays must be reachable from the container.
+
+On GitHub, pull requests build the image without pushing. To publish a release, push `v<version>` to the GitHub repository at the same commit used for the JSR client release. The workflow checks the tag against `deno.json` and publishes `ghcr.io/<owner>/<repository>:<version>` with `GITHUB_TOKEN` (`packages: write`). Substitute that reference for `cvm-kv:local` to run the released image.
+
+### Environment
 
 Set environment variables in the shell or a root `.env` file.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `ALLOW_PUBKEYS` | Empty (deny all users) | Comma-separated hex **user** pubkeys, not session pubkeys. Restart after changing the list; existing sessions are checked against it. |
-| `RELAY` | `wss://relay.contextvm.org` | Comma-separated relay URLs. For a local relay, set `RELAY=ws://localhost:10547` and point clients there too. |
+| `RELAYS` | Required; no default | Comma-separated `ws://` or `wss://` relay URLs. Rename any previous `RELAY` setting to `RELAYS`. |
 | `ANNOUNCE` | Off | `1` publishes the server profile, relay list, and tool announcements for discovery. Unlisted servers still accept direct connections. Turning this off does not retract previous announcements. |
 | `DATA_DIR` | `.data` | Directory containing `server.key`, `auth.sqlite`, and, with default storage, `kv.sqlite`. |
 | `DATABASE_URL` | Unset (SQLite) | PostgreSQL connection URL for KV data. The database must exist; the server creates `cvm_kv_entries`. |

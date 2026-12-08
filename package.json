@@ -10,7 +10,7 @@
     "server:test": "bun test ./server/tests",
     "server:hashes": "bun server/src/hashes.ts",
     "client:build": "bun build ./client/src/index.ts ./client/src/client.ts ./client/src/keyv.ts --target browser --outdir ./client/dist",
-    "client:test": "bun test ./tests/relay.test.ts",
+    "client:test": "bun test ./tests/client-bundle.test.ts ./tests/relay.test.ts",
     "client:check:jsr": "deno publish --no-lock --dry-run --allow-dirty",
     "client:publish": "deno publish --no-lock",
     "hashes": "bun run server:hashes",

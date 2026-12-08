@@ -19,7 +19,7 @@ test.skipIf(!process.env.TEST_RELAY)('real encrypted relay login, discovery, bul
   const user = { getPublicKey: async () => getPublicKey(userSecret), signEvent: async (e: Parameters<typeof finalizeEvent>[0]) => finalizeEvent(e, userSecret) };
   const session = new PrivateKeySigner(bytesToHex(generateSecretKey()));
   const other = new PrivateKeySigner(bytesToHex(generateSecretKey()));
-  const env = { DATA_DIR: dir, RELAY: relay, ALLOW_PUBKEYS: [await user.getPublicKey(), await other.getPublicKey()].join(',') };
+  const env = { DATA_DIR: dir, RELAYS: relay, ALLOW_PUBKEYS: [await user.getPublicKey(), await other.getPublicKey()].join(',') };
   let server = await start(env);
   let client: Awaited<ReturnType<typeof connect>> | undefined;
   try {

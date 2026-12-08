@@ -16,7 +16,10 @@ import { log } from './src/log';
 
 export async function start(env = process.env) {
   const dir = env.DATA_DIR ?? '.data';
-  const relays = (env.RELAY ?? 'wss://relay.contextvm.org').split(',').map(s => s.trim());
+  const relays = (env.RELAYS ?? '').split(',').map(s => s.trim());
+  if (!relays.every(relay => /^wss?:\/\//i.test(relay) && URL.canParse(relay))) {
+    throw Error('RELAYS must contain a comma-separated list of ws:// or wss:// relay URLs');
+  }
   const allowed = new Set((env.ALLOW_PUBKEYS ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
   if ([...allowed].some(s => !/^[0-9a-f]{64}$/.test(s))) throw Error('ALLOW_PUBKEYS must contain hex public keys');
   const announce = env.ANNOUNCE === '1';
@@ -26,10 +29,10 @@ export async function start(env = process.env) {
   const secret = (await Bun.file(path).text()).trim();
   const pubkey = getPublicKey(hexToBytes(secret));
   if (env.DATABASE_URL && !/^postgres(?:ql)?:\/\//.test(env.DATABASE_URL)) throw Error('DATABASE_URL must be a PostgreSQL URL');
+  log(`Opening ${env.DATABASE_URL ? 'PostgreSQL' : 'SQLite'} KV store; ${allowed.size} allowed public keys`);
   const store = env.DATABASE_URL
     ? await SqlStore.postgres(env.DATABASE_URL, secret)
     : await SqlStore.sqlite(join(dir, 'kv.sqlite'), secret);
-  log(`Opening ${env.DATABASE_URL ? 'PostgreSQL' : 'SQLite'} KV store; ${allowed.size} allowed public keys`);
   const db = new Database(join(dir, 'auth.sqlite'), { create: true });
   db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL');
   const server = createServer(new Auth(db, pubkey, allowed), store);
@@ -44,13 +47,10 @@ export async function start(env = process.env) {
     tools: Object.keys({ ...KV_HASHES, ...AUTH_HASHES }).map(name => ({ name })), categories: ['kv'],
   });
   async function close() {
+    log('Stopping server');
     try { await server.close(); } finally {
       try { await pool.disconnect(); } finally { db.close(); await store.close(); }
     }
-    log('Stopping server');
-  }
-  log(`Server ready (${announce ? 'announced' : 'unlisted'})`);
-  return { pubkey, address: nprofileEncode({ pubkey, relays }), close };
     log('Server stopped');
   }
   log(`Connecting to ${relays.length} configured relay(s)`);
@@ -58,6 +58,9 @@ export async function start(env = process.env) {
     log('Transport startup failed');
     await close();
     throw error;
+  }
+  log(`Server ready (${announce ? 'announced' : 'unlisted'})`);
+  return { pubkey, address: nprofileEncode({ pubkey, relays }), close };
 }
 
 if (import.meta.main) {

@@ -72,6 +72,8 @@ Use `await connection.call('has_many', { namespace: 'preferences', keys: ['theme
 
 If a host already provides an authenticated transport, pass a `KvCall` with that same behavior to `createKv` or `CvmKeyv`. This lets a sandbox use a host-owned session without opening sockets in the app. A ready-made napplet shell adapter is not yet shipped.
 
+For a napplet, import `createKv` from `@hzrd149/cvm-kv` and use `import type { KvCall }` if you need the caller type. The root has no runtime dependencies. Import `/keyv` only for Keyv integration; it adds Keyv and Hookified. Keep `/nostr` out of the iframe: `connect` and `discover` are for apps that manage their own relay connections.
+
 ## Development and publishing
 
 Run commands from the repository root. `bun run client:build` bundles all three browser entry points. `TEST_RELAY=ws://localhost:10547 bun run client:test` exercises the typed and Keyv clients against a local relay.
