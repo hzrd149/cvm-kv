@@ -5,6 +5,7 @@ import { NostrClientTransport } from '@contextvm/sdk/transport';
 import { SimplePool } from 'nostr-tools/pool';
 import { AUTH_HASHES, KV_HASHES } from '../../spec/protocol.ts';
 import type { KvCall } from './index.ts';
+import release from '../../deno.json' with { type: 'json' };
 
 export interface KvConnection {
   call: KvCall;
@@ -31,7 +32,7 @@ export async function discover(relays: string[]): Promise<string[]> {
 
 export async function connect(pubkey: string, relays: string[], session: NostrSigner): Promise<KvConnection> {
   const pool = new ApplesauceRelayPool(relays);
-  const client = new Client({ name: 'cvm-kv-client', version: '1' });
+  const client = new Client({ name: 'cvm-kv-client', version: release.version });
   const close = async () => { try { await client.close(); } finally { await pool.disconnect(); } };
   try {
     await client.connect(new NostrClientTransport({

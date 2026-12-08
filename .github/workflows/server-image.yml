@@ -1,0 +1,70 @@
+name: Server image
+
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select image and verify release tag
+        id: image
+        shell: bash
+        run: |
+          version=$(jq -er '.version' deno.json)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Release tag must match deno.json (v$version)"
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            for log in client/CHANGELOG.md server/CHANGELOG.md; do
+              awk -v version="$version" '
+                $0 == "## Unreleased" { pending = 1 }
+                $1 == "##" && $2 == version && $3 == "-" && $4 ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ { released = 1 }
+                END { exit !(pending && released) }
+              ' "$log" || { echo "::error file=$log::Missing Unreleased or dated $version heading"; exit 1; }
+            done
+          fi
+          echo "tag=ghcr.io/${GITHUB_REPOSITORY,,}:$version" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ steps.image.outputs.tag }}
+          labels: |
+            org.opencontainers.image.version=${{ steps.image.outputs.version }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+      - name: Verify runtime imports and SQLite as the image user
+        env:
+          IMAGE: ${{ steps.image.outputs.tag }}
+        run: |
+          docker run --rm --network none "$IMAGE" bun -e '
+            import { start } from "./server/index.ts";
+            import { SqlStore } from "./server/src/store.ts";
+            if (typeof start !== "function" || process.getuid() === 0) throw Error("invalid runtime");
+            const store = await SqlStore.sqlite("/data/smoke.sqlite", "smoke");
+            await store.close();
+          '
+      - name: Publish verified image
+        if: github.event_name == 'push'
+        env:
+          IMAGE: ${{ steps.image.outputs.tag }}
+        run: docker push "$IMAGE"

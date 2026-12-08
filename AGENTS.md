@@ -4,7 +4,7 @@
 
 # Releases and wire compatibility
 
-- Release the server and client from the same commit with one semver, taken from root `deno.json`. In the release change, align the MCP implementation versions in `server/src/server.ts` and `client/src/client.ts` with it. These are currently separate literals; the private workspace manifests do not synchronize them. `bun run client:publish` publishes only the client to JSR.
+- Both MCP implementations read the release version from root `deno.json`. Keep pending notes in each component's `CHANGELOG.md`; follow [the shared release checklist](README.md#releases) to publish the server image and manual JSR client release from one tagged commit.
 - The `v1` in `spec/v1/` identifies the wire contract, not the package release. A package version bump alone does not change the schema hashes. For a tool change, compare `bun run server:hashes` against `spec/v1/tool-hashes.json` and run `bun test server/tests/store.test.ts`. The manifest pins the six KV tools separately from auth; clients verify live schemas before login. Treat a changed hash as a compatibility decision, not a snapshot to refresh blindly.
 - For a client entry point or dependency change, check both `client/package.json` (Bun workspace) and root `deno.json` (JSR exports, npm mappings and publish allowlist). Run `bun run client:check:jsr` with Deno 2 before publishing; a passing Bun build does not validate the release package.
 

@@ -17,6 +17,6 @@
     "./keyv": "./client/src/keyv.ts"
   },
   "publish": {
-    "include": ["deno.json", "README.md", "client/README.md", "server/README.md", "client/LICENSE", "client/src/", "spec/README.md", "spec/protocol.ts", "spec/v1/tool-hashes.json"]
+    "include": ["deno.json", "README.md", "client/README.md", "client/CHANGELOG.md", "server/README.md", "server/CHANGELOG.md", "client/LICENSE", "client/src/", "spec/README.md", "spec/protocol.ts", "spec/v1/tool-hashes.json"]
   }
 }

@@ -2,6 +2,7 @@ import { McpServer } from '@contextvm/mcp-sdk/server/mcp.js';
 import { z } from 'zod';
 import { Auth } from './auth';
 import { log } from './log';
+import release from '../../deno.json' with { type: 'json' };
 import { MAX_BATCH, MAX_BYTES, type KvStore } from './store';
 
 const hex = /^[0-9a-f]{64}$/;
@@ -16,7 +17,7 @@ const entry = z.object({ key: name, value: json });
 const bools = z.object({ results: z.array(z.boolean()) });
 
 export function createServer(auth: Auth, store: KvStore) {
-  const server = new McpServer({ name: 'cvm-kv', version: '1.0.0' });
+  const server = new McpServer({ name: 'cvm-kv', version: release.version });
   function register<S extends z.ZodRawShape>(
     tool: string, description: string, inputSchema: S, outputSchema: z.ZodObject | undefined,
     run: (args: z.infer<z.ZodObject<S>>, session: string) => object | Promise<object>,
