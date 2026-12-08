@@ -7,6 +7,14 @@ import { AUTH_HASHES, KV_HASHES } from '../../spec/protocol.ts';
 import type { KvCall } from './index.ts';
 import release from '../../deno.json' with { type: 'json' };
 
+/** The server rejected a saved login token. Retry login without it to request a fresh proof. */
+export class InvalidTokenError extends Error {
+  constructor() {
+    super('invalid token');
+    this.name = 'InvalidTokenError';
+  }
+}
+
 export interface KvConnection {
   call: KvCall;
   login(user: Pick<NostrSigner, 'getPublicKey' | 'signEvent'>, token?: string): Promise<{ pubkey: string; token: string }>;
@@ -31,6 +39,7 @@ export async function discover(relays: string[]): Promise<string[]> {
 }
 
 export async function connect(pubkey: string, relays: string[], session: NostrSigner): Promise<KvConnection> {
+  if (pubkey.startsWith('nprofile1')) throw Error('Decode the server nprofile and pass its hex pubkey and relay hints to connect');
   const pool = new ApplesauceRelayPool(relays);
   const client = new Client({ name: 'cvm-kv-client', version: release.version });
   const close = async () => { try { await client.close(); } finally { await pool.disconnect(); } };
@@ -48,7 +57,11 @@ export async function connect(pubkey: string, relays: string[], session: NostrSi
     const result = await client.callTool({ name, arguments: args });
     if (result.isError || !result.structuredContent) {
       const content = result.content;
-      throw Error(Array.isArray(content) && content[0]?.type === 'text' ? content[0].text : `${name} failed`);
+      const message = Array.isArray(content) && content[0]?.type === 'text' ? content[0].text : `${name} failed`;
+      if (result.isError && name === 'login' && args.token !== undefined && message === 'invalid token') {
+        throw new InvalidTokenError();
+      }
+      throw Error(message);
     }
     return result.structuredContent as T;
   }

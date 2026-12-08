@@ -4,7 +4,22 @@ Use `createKv` for JSON values and typed operations, or `CvmKeyv` to give an exi
 
 ## Installation
 
-The package is available locally in this Bun workspace. After publication to JSR, install it in an app with `bunx jsr add @hzrd149/cvm-kv` or `deno add jsr:@hzrd149/cvm-kv`. For the Keyv example, also install `keyv@^6`.
+Before the first JSR release, use the checkout instructions below. Once published, install in an external app with `bunx jsr add @hzrd149/cvm-kv` or `deno add jsr:@hzrd149/cvm-kv`. For the Keyv example, also install `keyv@^6`.
+
+## First write from a checkout
+
+From the repository root:
+
+```sh
+bun install --frozen-lockfile
+bun client/examples/round-trip.ts
+```
+
+1. Leave the example running. It prints a fresh **public** key and keeps the corresponding disposable user signer in memory.
+2. In another terminal, [configure and start the server](../server/README.md) with that key in `ALLOW_PUBKEYS`. For an existing server, ask its operator to add the key and restart.
+3. Paste the server's `nprofile` into the waiting example. It decodes the pubkey and relay hints, creates a separate session signer, verifies the live schemas, logs in, and reads back a value it just wrote. Expect `Verified encrypted login, write, and read-back.` The key expires after one minute and the example logs out.
+
+`client/examples/round-trip.ts` uses `nostr-tools` for NIP-19 decoding and `@contextvm/sdk/signer` for the in-memory signers. Both are installed by the workspace. In a real app, use the actual user's signer.
 
 ## Connect and log in
 
@@ -30,6 +45,19 @@ try {
 `connect` verifies the live tool schemas. The session signer handles transport signing and NIP-44 encryption. The allowlisted user's signer needs only `getPublicKey()` and `signEvent()` to sign the session challenge. A main-key transport can use the same signer for both.
 
 Login returns `{pubkey, token}`. A new connection can resume with `await connection.login(userSigner, token)`. Keep this bearer token private and scoped to the server and user. Its 30-day expiry renews on token login. `close()` releases transport resources; use `await connection.logout()` before closing if you intend to revoke the token and its sessions.
+
+When the server rejects an expired or revoked token, `/nostr` throws `InvalidTokenError`. Discard that token and retry once without it. Keep the token on transport errors or other failures:
+
+```ts
+import { InvalidTokenError } from '@hzrd149/cvm-kv/nostr';
+
+const login = await connection.login(userSigner, savedToken).catch(async error => {
+  if (!(error instanceof InvalidTokenError)) throw error;
+  await forgetSavedToken(); // your app's storage, scoped to this server and user
+  return connection.login(userSigner);
+});
+// Save login.token for the next connection.
+```
 
 ## Direct KV and cursor reads
 
@@ -65,6 +93,17 @@ await cache.set('theme', 'dark', 60_000); // Keyv TTL in milliseconds
 const [theme] = await cache.getMany(['theme']);
 for await (const [key, value] of cache.iterator()) console.log(key, value);
 ```
+
+The adapter forwards each nonempty batch as one request. The server allows **128 items per batch**, **32 KiB per JSON-encoded value** (including Keyv serialization), and **256 KiB each for encoded arguments and results**. Relay event limits may require smaller batches. For large reads, split the keys and keep the results in order:
+
+```ts
+const values = [];
+for (let i = 0; i < keys.length; i += 128) {
+  values.push(...await cache.getMany(keys.slice(i, i + 128)));
+}
+```
+
+Use fewer keys per request when values are large. If you split writes, each request is atomic, but the full set of writes is not.
 
 ## Raw calls and other transports
 

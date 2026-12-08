@@ -7,7 +7,7 @@ import { bytesToHex } from 'nostr-tools/utils';
 import { PrivateKeySigner } from '@contextvm/sdk/signer';
 import Keyv from 'keyv';
 import { start } from '@cvm-kv/server';
-import { connect, discover } from '@hzrd149/cvm-kv/nostr';
+import { connect, discover, InvalidTokenError } from '@hzrd149/cvm-kv/nostr';
 import { CvmKeyv } from '@hzrd149/cvm-kv/keyv';
 import { createKv } from '@hzrd149/cvm-kv';
 
@@ -67,7 +67,10 @@ test.skipIf(!process.env.TEST_RELAY)('real encrypted relay login, discovery, bul
     const reopened = new Keyv({ store: new CvmKeyv(client.call), namespace: 'test', throwOnErrors: true });
     expect(await reopened.get('one')).toBe(1);
     await client.logout();
+    await expect(client.login(user, token)).rejects.toBeInstanceOf(InvalidTokenError);
     await expect(client.call('clear', { namespace: 'test' })).rejects.toThrow();
+    await client.login(user);
+    expect(await reopened.get('one')).toBe(1);
   } finally {
     await client?.close();
     await server.close();

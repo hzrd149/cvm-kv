@@ -72,7 +72,7 @@ export async function start(env = process.env) {
     await close();
     throw error;
   }
-  log(`Server ready (${announce ? 'announced' : 'unlisted'})`);
+  log(`Transport initialized (discovery ${announce ? 'enabled' : 'disabled'}); relay reachability not verified`);
   return { pubkey, address: nprofileEncode({ pubkey, relays }), close };
 }
 

@@ -1,13 +1,24 @@
 # Running the KV server
 
-Run these commands from the **repository root**. You need Bun, a reachable Nostr relay, and the public key (`npub` or 64-character hex) of each user who should have access.
+Start from a checkout. Run commands from the **repository root**. You need Bun (or Docker for the server), a relay reachable by **both** server and client, and the public key (`npub` or 64-character hex) of each user who should have access.
+
+For a first-run check, start the [client round-trip example](../client/README.md#first-write-from-a-checkout) in a separate terminal first. It prints a disposable user pubkey and waits for the server address.
+
+Create `.env` in the repository root, replacing **both** example values:
+
+```dotenv
+RELAYS=wss://your-relay.example
+ALLOW_PUBKEYS=replace-with-your-user-pubkey
+```
+
+An empty `ALLOW_PUBKEYS` starts the server but denies every login. Bun reads `.env` automatically:
 
 ```sh
 bun install --frozen-lockfile
-RELAYS="$RELAY_URLS" ALLOW_PUBKEYS="$USER_PUBKEY" bun start
+bun start
 ```
 
-Set `RELAY_URLS` to your comma-separated relay URLs and `USER_PUBKEY` to your user's public key before running the examples. The server prints an `nprofile` containing its pubkey and the configured relay hints. Give that address to the [client](../client/README.md); public discovery is optional.
+Copy the `nprofile` from the `Server address:` log into the waiting client. Startup initializes the transport; the client's `Verified encrypted login, write, and read-back.` confirms the address works end to end. After testing, remove the disposable pubkey and restart. Public discovery is optional.
 
 ## Configuration
 
@@ -17,15 +28,13 @@ Build from the repository root and run with a named volume:
 
 ```sh
 docker build -t cvm-kv:local .
-docker run --rm --name cvm-kv \
-  -e RELAYS="$RELAY_URLS" \
-  -e ALLOW_PUBKEYS="$USER_PUBKEY" \
+docker run --rm --name cvm-kv --env-file .env \
   -v cvm-kv-data:/data cvm-kv:local
 ```
 
-The process runs as `bun` and makes outbound relay connections; it needs no published port. Reuse the volume to retain the identity, login state and SQLite data. The configured relays must be reachable from the container.
+The process runs as `bun` and makes outbound relay connections; it needs no published port. Reuse the volume to retain the identity, login state and SQLite data. Inside the container, `localhost` refers to the container itself. Clients also use the configured URLs as relay hints, so choose addresses that resolve from both locations.
 
-On GitHub, pull requests build the image without pushing. To publish a release, push `v<version>` to the GitHub repository at the same commit used for the JSR client release. The workflow checks the tag against `deno.json` and publishes `ghcr.io/<owner>/<repository>:<version>` with `GITHUB_TOKEN` (`packages: write`). Substitute that reference for `cvm-kv:local` to run the released image.
+Use the local build before the first image release. Maintainers: see the [release checklist](../README.md#releases) for GHCR publishing.
 
 ### Environment
 
