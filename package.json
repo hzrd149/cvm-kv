@@ -1,0 +1,27 @@
+{
+  "name": "cvm-kv",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "bun index.ts",
+    "hashes": "bun src/hashes.ts",
+    "test": "bun test",
+    "typecheck": "bun check"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "@contextvm/mcp-sdk": "^1.30.0",
+    "@contextvm/sdk": "^0.14.3",
+    "@keyv/sqlite": "^6",
+    "hookified": "3.2.0",
+    "keyv": "^6",
+    "nostr-tools": "^2.26.0",
+    "zod": "^4"
+  }
+}

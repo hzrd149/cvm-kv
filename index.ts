@@ -1,0 +1,59 @@
+import { Database } from 'bun:sqlite';
+import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { generateSecretKey, getPublicKey } from 'nostr-tools/pure';
+import { bytesToHex, hexToBytes } from 'nostr-tools/utils';
+import { nprofileEncode } from 'nostr-tools/nip19';
+import { EncryptionMode } from '@contextvm/sdk/core';
+import { ApplesauceRelayPool } from '@contextvm/sdk/relay';
+import { PrivateKeySigner } from '@contextvm/sdk/signer';
+import { NostrServerTransport, withCommonToolSchemas } from '@contextvm/sdk/transport';
+import { Auth } from './src/auth';
+import { AUTH_HASHES, KV_HASHES } from './src/protocol';
+import { createServer } from './src/server';
+import { SqlStore } from './src/store';
+
+export async function start(env = process.env) {
+  const dir = env.DATA_DIR ?? '.data';
+  const relays = (env.RELAY ?? 'wss://relay.contextvm.org').split(',').map(s => s.trim());
+  const allowed = new Set((env.ALLOW_PUBKEYS ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+  if ([...allowed].some(s => !/^[0-9a-f]{64}$/.test(s))) throw Error('ALLOW_PUBKEYS must contain hex public keys');
+  const announce = env.ANNOUNCE === '1';
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const path = join(dir, 'server.key');
+  if (!existsSync(path)) writeFileSync(path, bytesToHex(generateSecretKey()), { mode: 0o600, flag: 'wx' });
+  const secret = (await Bun.file(path).text()).trim();
+  const pubkey = getPublicKey(hexToBytes(secret));
+  if (env.DATABASE_URL && !/^postgres(?:ql)?:\/\//.test(env.DATABASE_URL)) throw Error('DATABASE_URL must be a PostgreSQL URL');
+  const store = env.DATABASE_URL
+    ? await SqlStore.postgres(env.DATABASE_URL, secret)
+    : await SqlStore.sqlite(join(dir, 'kv.sqlite'), secret);
+  const db = new Database(join(dir, 'auth.sqlite'), { create: true });
+  db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL');
+  const server = createServer(new Auth(db, pubkey, allowed), store);
+  const pool = new ApplesauceRelayPool(relays);
+  const metadata = { name: 'cvm-kv', about: 'ContextVM key-value store' };
+  const transport = new NostrServerTransport({
+    signer: new PrivateKeySigner(secret), relayHandler: pool, encryptionMode: EncryptionMode.REQUIRED,
+    injectClientPubkey: true, isAnnouncedServer: announce, publishRelayList: announce, relayListUrls: relays,
+    bootstrapRelayUrls: [], serverInfo: metadata, ...(announce ? { profileMetadata: metadata } : {}),
+  });
+  withCommonToolSchemas(transport, {
+    tools: Object.keys({ ...KV_HASHES, ...AUTH_HASHES }).map(name => ({ name })), categories: ['kv'],
+  });
+  async function close() {
+    try { await server.close(); } finally {
+      try { await pool.disconnect(); } finally { db.close(); await store.close(); }
+    }
+  }
+  try { await server.connect(transport); } catch (error) { await close(); throw error; }
+  return { pubkey, address: nprofileEncode({ pubkey, relays }), close };
+}
+
+if (import.meta.main) {
+  const server = await start();
+  console.log(`cvm-kv ${process.env.ANNOUNCE === '1' ? 'announced' : 'unlisted'}: ${server.address}`);
+  const stop = () => { void server.close().then(() => process.exit(0)); };
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+}
