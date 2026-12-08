@@ -33,6 +33,7 @@
         "@contextvm/sdk": "^0.14.3",
         "@cvm-kv/spec": "workspace:*",
         "@keyv/sqlite": "^6",
+        "applesauce-core": "^6.2.0",
         "keyv": "^6",
         "nostr-tools": "^2.26.0",
         "zod": "^4",

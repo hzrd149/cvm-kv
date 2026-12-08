@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { generateSecretKey, getPublicKey } from 'nostr-tools/pure';
 import { bytesToHex, hexToBytes } from 'nostr-tools/utils';
 import { nprofileEncode } from 'nostr-tools/nip19';
+import { normalizeToPubkey } from 'applesauce-core/helpers/pointers';
 import { EncryptionMode } from '@contextvm/sdk/core';
 import { ApplesauceRelayPool } from '@contextvm/sdk/relay';
 import { PrivateKeySigner } from '@contextvm/sdk/signer';
@@ -14,14 +15,26 @@ import { createServer } from './src/server';
 import { SqlStore } from './src/store';
 import { log } from './src/log';
 
+export function parseAllowedPubkeys(value = ''): Set<string> {
+  const allowed = new Set<string>();
+  for (const entry of value.split(',')) {
+    const key = entry.trim();
+    if (!key) continue;
+    // normalizeToPubkey also accepts secret keys and pointers; this list is for public keys only.
+    const pubkey = /^(?:[0-9a-f]{64}|npub1[a-z0-9]{58})$/i.test(key) ? normalizeToPubkey(key) : null;
+    if (!pubkey) throw Error('ALLOW_PUBKEYS must contain hex or npub public keys');
+    allowed.add(pubkey);
+  }
+  return allowed;
+}
+
 export async function start(env = process.env) {
   const dir = env.DATA_DIR ?? '.data';
   const relays = (env.RELAYS ?? '').split(',').map(s => s.trim());
   if (!relays.every(relay => /^wss?:\/\//i.test(relay) && URL.canParse(relay))) {
     throw Error('RELAYS must contain a comma-separated list of ws:// or wss:// relay URLs');
   }
-  const allowed = new Set((env.ALLOW_PUBKEYS ?? '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
-  if ([...allowed].some(s => !/^[0-9a-f]{64}$/.test(s))) throw Error('ALLOW_PUBKEYS must contain hex public keys');
+  const allowed = parseAllowedPubkeys(env.ALLOW_PUBKEYS);
   const announce = env.ANNOUNCE === '1';
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const path = join(dir, 'server.key');

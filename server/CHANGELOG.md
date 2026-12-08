@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ALLOW_PUBKEYS` accepts `npub` user keys alongside 64-character hex keys.
 - Added encrypted, allowlisted KV storage with SQLite or PostgreSQL, bulk operations, per-key TTLs, and cursor scans.
 - Added session and main-key login, optional discovery announcements, and pinned v1 tool schemas.
 - Added a non-root Docker image with persistent data at `/data`. Release tags publish versioned images to GHCR.

@@ -1,13 +1,13 @@
 # Running the KV server
 
-Run these commands from the **repository root**. You need Bun, a reachable Nostr relay, and the 64-character hex pubkey of each user who should have access.
+Run these commands from the **repository root**. You need Bun, a reachable Nostr relay, and the public key (`npub` or 64-character hex) of each user who should have access.
 
 ```sh
 bun install --frozen-lockfile
-RELAYS="$RELAY_URLS" ALLOW_PUBKEYS="$USER_HEX_PUBKEY" bun start
+RELAYS="$RELAY_URLS" ALLOW_PUBKEYS="$USER_PUBKEY" bun start
 ```
 
-Set `RELAY_URLS` to your comma-separated relay URLs and `USER_HEX_PUBKEY` to your user's public key before running the examples. The server prints an `nprofile` containing its pubkey and the configured relay hints. Give that address to the [client](../client/README.md); public discovery is optional.
+Set `RELAY_URLS` to your comma-separated relay URLs and `USER_PUBKEY` to your user's public key before running the examples. The server prints an `nprofile` containing its pubkey and the configured relay hints. Give that address to the [client](../client/README.md); public discovery is optional.
 
 ## Configuration
 
@@ -19,7 +19,7 @@ Build from the repository root and run with a named volume:
 docker build -t cvm-kv:local .
 docker run --rm --name cvm-kv \
   -e RELAYS="$RELAY_URLS" \
-  -e ALLOW_PUBKEYS="$USER_HEX_PUBKEY" \
+  -e ALLOW_PUBKEYS="$USER_PUBKEY" \
   -v cvm-kv-data:/data cvm-kv:local
 ```
 
@@ -33,7 +33,7 @@ Set environment variables in the shell or a root `.env` file.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `ALLOW_PUBKEYS` | Empty (deny all users) | Comma-separated hex **user** pubkeys, not session pubkeys. Restart after changing the list; existing sessions are checked against it. |
+| `ALLOW_PUBKEYS` | Empty (deny all users) | Comma-separated **user** pubkeys in `npub` or hex format, not session pubkeys. Restart after changing the list; existing sessions are checked against it. |
 | `RELAYS` | Required; no default | Comma-separated `ws://` or `wss://` relay URLs. Rename any previous `RELAY` setting to `RELAYS`. |
 | `ANNOUNCE` | Off | `1` publishes the server profile, relay list, and tool announcements for discovery. Unlisted servers still accept direct connections. Turning this off does not retract previous announcements. |
 | `DATA_DIR` | `.data` | Directory containing `server.key`, `auth.sqlite`, and, with default storage, `kv.sqlite`. |
