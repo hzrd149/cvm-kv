@@ -12,6 +12,7 @@ import { Auth } from './src/auth';
 import { AUTH_HASHES, KV_HASHES } from '@cvm-kv/spec';
 import { createServer } from './src/server';
 import { SqlStore } from './src/store';
+import { log } from './src/log';
 
 export async function start(env = process.env) {
   const dir = env.DATA_DIR ?? '.data';
@@ -28,6 +29,7 @@ export async function start(env = process.env) {
   const store = env.DATABASE_URL
     ? await SqlStore.postgres(env.DATABASE_URL, secret)
     : await SqlStore.sqlite(join(dir, 'kv.sqlite'), secret);
+  log(`Opening ${env.DATABASE_URL ? 'PostgreSQL' : 'SQLite'} KV store; ${allowed.size} allowed public keys`);
   const db = new Database(join(dir, 'auth.sqlite'), { create: true });
   db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL');
   const server = createServer(new Auth(db, pubkey, allowed), store);
@@ -45,14 +47,22 @@ export async function start(env = process.env) {
     try { await server.close(); } finally {
       try { await pool.disconnect(); } finally { db.close(); await store.close(); }
     }
+    log('Stopping server');
   }
-  try { await server.connect(transport); } catch (error) { await close(); throw error; }
+  log(`Server ready (${announce ? 'announced' : 'unlisted'})`);
   return { pubkey, address: nprofileEncode({ pubkey, relays }), close };
+    log('Server stopped');
+  }
+  log(`Connecting to ${relays.length} configured relay(s)`);
+  try { await server.connect(transport); } catch (error) {
+    log('Transport startup failed');
+    await close();
+    throw error;
 }
 
 if (import.meta.main) {
   const server = await start();
-  console.log(`cvm-kv ${process.env.ANNOUNCE === '1' ? 'announced' : 'unlisted'}: ${server.address}`);
+  log(`Server address: ${server.address}`);
   const stop = () => { void server.close().then(() => process.exit(0)); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);

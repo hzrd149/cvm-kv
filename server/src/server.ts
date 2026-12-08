@@ -1,6 +1,7 @@
 import { McpServer } from '@contextvm/mcp-sdk/server/mcp.js';
 import { z } from 'zod';
 import { Auth } from './auth';
+import { log } from './log';
 import { MAX_BATCH, MAX_BYTES, type KvStore } from './store';
 
 const hex = /^[0-9a-f]{64}$/;
@@ -21,15 +22,20 @@ export function createServer(auth: Auth, store: KvStore) {
     run: (args: z.infer<z.ZodObject<S>>, session: string) => object | Promise<object>,
   ) {
     const handler = async (args: z.infer<z.ZodObject<S>>, extra: { _meta?: Record<string, unknown> }) => {
+      const started = performance.now();
+      let outcome = 'failed';
       try {
         const session = extra._meta?.clientPubkey;
         if (typeof session !== 'string' || !hex.test(session)) throw Error('authenticated transport required');
         if (Buffer.byteLength(JSON.stringify(args)) > MAX_BYTES) throw Error('request too large');
         const result = await run(args, session);
         if (Buffer.byteLength(JSON.stringify(result)) > MAX_BYTES) throw Error('response too large; request fewer keys');
+        outcome = 'ok';
         return { structuredContent: result, content: [{ type: 'text', text: JSON.stringify(result) }] };
       } catch (error) {
         return { isError: true, content: [{ type: 'text', text: error instanceof Error ? error.message : 'request failed' }] };
+      } finally {
+        log(`${tool} ${outcome} (${Math.round(performance.now() - started)} ms)`);
       }
     };
     server.registerTool(tool, { description, inputSchema, outputSchema }, handler as never);
