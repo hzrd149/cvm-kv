@@ -9,7 +9,7 @@ import { ApplesauceRelayPool } from '@contextvm/sdk/relay';
 import { PrivateKeySigner } from '@contextvm/sdk/signer';
 import { NostrServerTransport, withCommonToolSchemas } from '@contextvm/sdk/transport';
 import { Auth } from './src/auth';
-import { AUTH_HASHES, KV_HASHES } from './src/protocol';
+import { AUTH_HASHES, KV_HASHES } from '@cvm-kv/spec';
 import { createServer } from './src/server';
 import { SqlStore } from './src/store';
 

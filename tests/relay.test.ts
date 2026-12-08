@@ -6,9 +6,10 @@ import { generateSecretKey, finalizeEvent, getPublicKey } from 'nostr-tools/pure
 import { bytesToHex } from 'nostr-tools/utils';
 import { PrivateKeySigner } from '@contextvm/sdk/signer';
 import Keyv from 'keyv';
-import { start } from '../index';
-import { connect, discover } from '../src/client';
-import { CvmKeyv } from '../src/keyv';
+import { start } from '@cvm-kv/server';
+import { connect, discover } from '@hzrd149/cvm-kv/nostr';
+import { CvmKeyv } from '@hzrd149/cvm-kv/keyv';
+import { createKv } from '@hzrd149/cvm-kv';
 
 // Set TEST_RELAY to a local disposable Nostr relay.
 test.skipIf(!process.env.TEST_RELAY)('real encrypted relay login, discovery, bulk Keyv and iteration', async () => {
@@ -27,6 +28,22 @@ test.skipIf(!process.env.TEST_RELAY)('real encrypted relay login, discovery, bul
     await expect(client.call('clear', { namespace: 'test' })).rejects.toThrow('login required');
     await expect(client.login(session)).rejects.toThrow('not authorized');
     const { token } = await client.login(user);
+    const direct = createKv(client.call, 'direct');
+    await direct.setMany([{ key: 'a', value: null }, { key: 'b', value: true }]);
+    expect(await direct.getMany(['a', 'missing', 'a'])).toEqual([
+      { found: true, value: null }, { found: false }, { found: true, value: null },
+    ]);
+    const first = await direct.scan({ limit: 1 });
+    expect(first.entries).toEqual([{ key: 'a', value: null }]);
+    expect(first.nextCursor).toBeString();
+    expect(await Array.fromAsync(direct.entries({ cursor: first.nextCursor!, limit: 1 })))
+      .toEqual([{ key: 'b', value: true }]);
+    expect(await Array.fromAsync(direct.entries({ limit: 1 }))).toEqual([
+      { key: 'a', value: null }, { key: 'b', value: true },
+    ]);
+    expect(await direct.deleteMany(['a', 'a'])).toEqual([true, false]);
+    await direct.clear();
+    expect(await direct.hasMany(['b'])).toEqual([false]);
     const keyv = new Keyv({ store: new CvmKeyv(client.call), namespace: 'test', throwOnErrors: true });
     await keyv.setMany([{ key: 'one', value: 1 }, { key: 'two', value: 2 }, { key: 'short', value: 3, ttl: 1 }]);
     expect(await keyv.getMany(['two', 'missing', 'one'])).toEqual([2, undefined, 1]);

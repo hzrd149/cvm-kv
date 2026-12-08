@@ -1,0 +1,15 @@
+{
+  "name": "@cvm-kv/server",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {
+    "@cvm-kv/spec": "workspace:*",
+    "@contextvm/mcp-sdk": "^1.30.0",
+    "@contextvm/sdk": "^0.14.3",
+    "@keyv/sqlite": "^6",
+    "keyv": "^6",
+    "nostr-tools": "^2.26.0",
+    "zod": "^4"
+  }
+}

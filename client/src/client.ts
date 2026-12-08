@@ -1,12 +1,20 @@
-import { Client } from '@contextvm/mcp-sdk/client/index.js';
+import { Client } from '@contextvm/mcp-sdk/client';
 import { computeCommonSchemaHash, EncryptionMode, type NostrSigner } from '@contextvm/sdk/core';
 import { ApplesauceRelayPool } from '@contextvm/sdk/relay';
 import { NostrClientTransport } from '@contextvm/sdk/transport';
 import { SimplePool } from 'nostr-tools/pool';
-import { AUTH_HASHES, KV_HASHES } from './protocol';
+import { AUTH_HASHES, KV_HASHES } from '../../spec/protocol.ts';
+import type { KvCall } from './index.ts';
+
+export interface KvConnection {
+  call: KvCall;
+  login(user: Pick<NostrSigner, 'getPublicKey' | 'signEvent'>, token?: string): Promise<{ pubkey: string; token: string }>;
+  logout(): Promise<unknown>;
+  close(): Promise<void>;
+}
 
 /** Announcement matches are candidates. connect() verifies the actual live schemas. */
-export async function discover(relays: string[]) {
+export async function discover(relays: string[]): Promise<string[]> {
   const pool = new SimplePool();
   try {
     const events = await pool.querySync(relays, { kinds: [11317], '#i': Object.values(KV_HASHES), limit: 256 }, { maxWait: 5000 });
@@ -21,7 +29,7 @@ export async function discover(relays: string[]) {
   } finally { pool.close(relays); }
 }
 
-export async function connect(pubkey: string, relays: string[], session: NostrSigner) {
+export async function connect(pubkey: string, relays: string[], session: NostrSigner): Promise<KvConnection> {
   const pool = new ApplesauceRelayPool(relays);
   const client = new Client({ name: 'cvm-kv-client', version: '1' });
   const close = async () => { try { await client.close(); } finally { await pool.disconnect(); } };

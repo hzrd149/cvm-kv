@@ -1,27 +1,29 @@
 {
   "name": "cvm-kv",
-  "module": "index.ts",
+  "workspaces": ["client", "server", "spec"],
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "bun index.ts",
-    "hashes": "bun src/hashes.ts",
+    "start": "bun run server:start",
+    "server:start": "bun server/index.ts",
+    "server:dev": "bun --watch server/index.ts",
+    "server:test": "bun test ./server/tests",
+    "server:hashes": "bun server/src/hashes.ts",
+    "client:build": "bun build ./client/src/index.ts ./client/src/client.ts ./client/src/keyv.ts --target browser --outdir ./client/dist",
+    "client:test": "bun test ./tests/relay.test.ts",
+    "client:check:jsr": "deno publish --no-lock --dry-run --allow-dirty",
+    "client:publish": "deno publish --no-lock",
+    "hashes": "bun run server:hashes",
     "test": "bun test",
     "typecheck": "bun check"
   },
   "devDependencies": {
-    "@types/bun": "latest"
-  },
-  "peerDependencies": {
-    "typescript": "^7"
-  },
-  "dependencies": {
-    "@contextvm/mcp-sdk": "^1.30.0",
+    "@hzrd149/cvm-kv": "workspace:*",
+    "@cvm-kv/server": "workspace:*",
     "@contextvm/sdk": "^0.14.3",
-    "@keyv/sqlite": "^6",
-    "hookified": "3.2.0",
     "keyv": "^6",
     "nostr-tools": "^2.26.0",
-    "zod": "^4"
+    "@types/bun": "latest",
+    "typescript": "^7"
   }
 }

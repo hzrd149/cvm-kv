@@ -1,0 +1,6 @@
+{
+  "name": "@cvm-kv/spec",
+  "private": true,
+  "type": "module",
+  "exports": "./protocol.ts"
+}

@@ -1,0 +1,79 @@
+# `@hzrd149/cvm-kv`
+
+Use `createKv` for JSON values and typed operations, or `CvmKeyv` to give an existing Keyv v6 app a remote store. Both accept the same authenticated caller. Only the `/nostr` entry point opens relay connections.
+
+## Installation
+
+The package is available locally in this Bun workspace. After publication to JSR, install it in an app with `bunx jsr add @hzrd149/cvm-kv` or `deno add jsr:@hzrd149/cvm-kv`. For the Keyv example, also install `keyv@^6`.
+
+## Connect and log in
+
+Use the pubkey and relay hints from the server's `nprofile`. If you don't already know a server, `await discover(relays)` from `/nostr` returns candidate pubkeys for publicly announced servers. Keep the user's selection: two compatible servers need not hold the same data.
+
+```ts
+import { connect } from '@hzrd149/cvm-kv/nostr';
+import { createKv } from '@hzrd149/cvm-kv';
+
+// Supply the selected server's hex pubkey, relay URLs, and your app's signers.
+const connection = await connect(serverPubkey, relays, sessionSigner);
+try {
+  await connection.login(userSigner);
+  const prefs = createKv(connection.call, 'preferences');
+  await prefs.setMany([{ key: 'theme', value: 'dark' }]);
+  const [theme] = await prefs.getMany(['theme']);
+  if (theme?.found) console.log(theme.value);
+} finally {
+  await connection.close();
+}
+```
+
+`connect` verifies the live tool schemas. The session signer handles transport signing and NIP-44 encryption. The allowlisted user's signer needs only `getPublicKey()` and `signEvent()` to sign the session challenge. A main-key transport can use the same signer for both.
+
+Login returns `{pubkey, token}`. A new connection can resume with `await connection.login(userSigner, token)`. Keep this bearer token private and scoped to the server and user. Its 30-day expiry renews on token login. `close()` releases transport resources; use `await connection.logout()` before closing if you intend to revoke the token and its sessions.
+
+## Direct KV and cursor reads
+
+`createKv(call, namespace)` binds operations to one namespace. `setMany` and `deleteMany` each make one atomic request. Bulk calls take 1–128 items. `getMany` distinguishes `{found: false}` from `{found: true, value: null}`. `hasMany` and `deleteMany` return booleans in input order; `clear()` removes all keys in the bound namespace.
+
+```ts
+await prefs.setMany([{ key: 'draft', value: { text: 'hello' }, ttlMs: 60_000 }]);
+
+// Stream the whole namespace without collecting it in memory.
+for await (const { key, value } of prefs.entries()) console.log(key, value);
+
+// Or fetch a single page and keep its cursor for the next request.
+const page = await prefs.scan({ limit: 100 });
+if (page.nextCursor !== null) {
+  const next = await prefs.scan({ cursor: page.nextCursor, limit: 100 });
+}
+```
+
+For expiration, use `ttlMs` (relative milliseconds) or `expiresAt` (absolute Unix milliseconds). A scan is not a snapshot. Stop only at `nextCursor === null`; a short page can still have a continuation.
+
+## Keyv adapter
+
+Inside the authenticated connection's lifetime, pass `connection.call` to your own Keyv instance. Keyv handles serialization and uses `undefined` for missing values.
+
+```ts
+import Keyv from 'keyv';
+import { CvmKeyv } from '@hzrd149/cvm-kv/keyv';
+
+const cache = new Keyv({
+  store: new CvmKeyv(connection.call), namespace: 'cache', throwOnErrors: true,
+});
+await cache.set('theme', 'dark', 60_000); // Keyv TTL in milliseconds
+const [theme] = await cache.getMany(['theme']);
+for await (const [key, value] of cache.iterator()) console.log(key, value);
+```
+
+## Raw calls and other transports
+
+Use `await connection.call('has_many', { namespace: 'preferences', keys: ['theme'] })` to work with the [wire tools](../spec/README.md) directly. Raw calls return the successful tool's `structuredContent` (here, `{results: [true]}` if the key exists) and reject on errors.
+
+If a host already provides an authenticated transport, pass a `KvCall` with that same behavior to `createKv` or `CvmKeyv`. This lets a sandbox use a host-owned session without opening sockets in the app. A ready-made napplet shell adapter is not yet shipped.
+
+## Development and publishing
+
+Run commands from the repository root. `bun run client:build` bundles all three browser entry points. `TEST_RELAY=ws://localhost:10547 bun run client:test` exercises the typed and Keyv clients against a local relay.
+
+To prepare a JSR release, install Bun and Deno 2, run `bun install --frozen-lockfile`, then `bun run client:check:jsr`. This dry run checks public types and lists the files to upload. `deno.json` defines the version, exports, and publish allowlist. For subsequent releases, bump the version and commit the release changes. Run `bun run client:publish` from a clean tree with publish access to `@hzrd149`. The client is [MIT licensed](LICENSE).

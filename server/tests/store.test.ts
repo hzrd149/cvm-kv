@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AUTH_HASHES, KV_HASHES } from '../src/protocol';
+import { AUTH_HASHES, KV_HASHES } from '@cvm-kv/spec';
 import { computeHashes } from '../src/hashes';
 import { SqlStore } from '../src/store';
 

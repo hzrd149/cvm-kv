@@ -1,0 +1,22 @@
+{
+  "name": "@hzrd149/cvm-kv",
+  "version": "0.1.0",
+  "license": "MIT",
+  "imports": {
+    "@contextvm/mcp-sdk/client": "npm:@contextvm/mcp-sdk@^1.30.0/client",
+    "@contextvm/sdk/core": "npm:@contextvm/sdk@^0.14.3/core",
+    "@contextvm/sdk/relay": "npm:@contextvm/sdk@^0.14.3/relay",
+    "@contextvm/sdk/transport": "npm:@contextvm/sdk@^0.14.3/transport",
+    "nostr-tools/pool": "npm:nostr-tools@^2.26.0/pool",
+    "hookified": "npm:hookified@3.2.0",
+    "keyv": "npm:keyv@^6"
+  },
+  "exports": {
+    ".": "./client/src/index.ts",
+    "./nostr": "./client/src/client.ts",
+    "./keyv": "./client/src/keyv.ts"
+  },
+  "publish": {
+    "include": ["deno.json", "README.md", "client/README.md", "server/README.md", "client/LICENSE", "client/src/", "spec/README.md", "spec/protocol.ts", "spec/v1/tool-hashes.json"]
+  }
+}

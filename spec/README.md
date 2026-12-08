@@ -62,4 +62,4 @@ Before `draft` expires, the read returns this `structuredContent` in a fresh nam
 
 **Iteration.** Omit `cursor` on the first `scan`. Consume the entries and pass the returned opaque cursor unchanged to the same provider and namespace as the same user. Stop only when `nextCursor` is `null`; a byte-limited page can be shorter than `limit`. Pagination resumes after the last key even if that key is deleted. It is not a snapshot: later pages see current values, and keys inserted behind the cursor will not be visited.
 
-For a working JavaScript integration, see the [Keyv client example](../README.md#browser-or-other-typescript-client). To check the published manifest against this implementation's live schemas, run `bun test tests/store.test.ts`; `bun run hashes` prints the computed values.
+For a working JavaScript integration, see the [Keyv client example](../client/README.md#keyv-adapter). To check the published manifest against this implementation's live schemas, run `bun test server/tests/store.test.ts`; `bun run hashes` prints the computed values.
