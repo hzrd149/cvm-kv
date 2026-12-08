@@ -1,6 +1,7 @@
 name: Server image
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     tags: ['v*']
@@ -67,4 +68,6 @@ jobs:
         if: github.event_name == 'push'
         env:
           IMAGE: ${{ steps.image.outputs.tag }}
-        run: docker push "$IMAGE"
+        run: |
+          docker push "$IMAGE"
+          docker buildx imagetools inspect "$IMAGE"
