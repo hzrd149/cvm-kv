@@ -45,11 +45,14 @@
   --muted: color-mix(in srgb, var(--fg) 60%, var(--bg));
   --selected: color-mix(in srgb, var(--primary) 16%, var(--bg));
   --on-primary: var(--bg);
-  --control-h: 28px;
+  /* Nothing interactive smaller than --control-h; no text smaller than --text-sm. */
+  --control-h: 36px;
+  --row-h: 44px;
+  --text-sm: 14px;
   --radius: 5px;
   --mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'JetBrains Mono', Menlo, Consolas, monospace;
   font:
-    13px/1.4 system-ui,
+    15px/1.45 system-ui,
     -apple-system,
     'Segoe UI',
     Roboto,
@@ -131,17 +134,18 @@ h2 {
   background: var(--surface);
   min-width: 0;
 }
+/* The tabs never shrink; the namespace select takes what is left. */
 .tabs {
   display: flex;
+  flex-shrink: 0;
   gap: 2px;
-  min-width: 0;
 }
 .tab {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: var(--control-h);
-  padding: 0 8px;
+  padding: 0 10px;
   border: 0;
   border-radius: var(--radius);
   background: transparent;
@@ -158,6 +162,7 @@ h2 {
   font-weight: 600;
 }
 .ns-select {
+  flex: 0 1 auto;
   margin-left: auto;
   min-width: 0;
   max-width: 50%;
@@ -178,12 +183,12 @@ h2 {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 24px;
+  height: 32px;
   flex-shrink: 0;
   padding: 0 8px;
   border-top: 1px solid var(--border);
   background: var(--surface);
-  font-size: 11px;
+  font-size: var(--text-sm);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -213,7 +218,7 @@ h2 {
   flex-shrink: 0;
   height: var(--control-h);
   min-width: var(--control-h);
-  padding: 0 8px;
+  padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--raised);
@@ -258,17 +263,13 @@ h2 {
 .select {
   height: var(--control-h);
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg);
 }
 .select {
   padding-right: 4px;
-}
-.select.small {
-  height: 24px;
-  font-size: 12px;
 }
 .input[aria-invalid='true'],
 .editor[aria-invalid='true'] {
@@ -294,34 +295,40 @@ h2 {
   flex-wrap: wrap;
 }
 .checkbox {
-  width: 14px;
-  height: 14px;
+  width: 20px;
+  height: 20px;
   margin: 0;
+  cursor: pointer;
   accent-color: var(--primary);
   flex-shrink: 0;
 }
 .check {
   display: inline-flex;
-  padding: 0 4px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-h);
+  height: var(--control-h);
+  cursor: pointer;
 }
 
 /* ── Text ──────────────────────────────────────────────── */
 .mono {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .muted {
   color: var(--muted);
 }
 .small {
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 p {
   margin: 0;
 }
 .error-text {
   color: var(--danger);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .warn-text {
   color: var(--warn);
@@ -338,7 +345,7 @@ p {
   }
 }
 .section-label {
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -363,8 +370,8 @@ p {
   padding: 0 6px;
   border-radius: 999px;
   background: var(--raised);
-  font-size: 11px;
-  line-height: 18px;
+  font-size: var(--text-sm);
+  line-height: 24px;
   color: var(--muted);
 }
 .badge.ok {
@@ -406,8 +413,10 @@ p {
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 1px;
-  padding: 5px 0;
+  gap: 2px;
+  min-height: var(--row-h);
+  align-content: center;
+  padding: 8px 0;
   border: 0;
   background: transparent;
   text-align: left;
@@ -429,11 +438,12 @@ p {
   white-space: nowrap;
 }
 .row-main .meta {
-  font-size: 11px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .rows.compact .row-main {
-  padding: 3px 0;
+  min-height: 40px;
+  padding: 6px 0;
 }
 .rows .empty {
   padding: 10px 8px;
@@ -460,17 +470,17 @@ p {
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .table th {
   text-align: left;
   font-weight: 600;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 .table th,
 .table td {
-  padding: 3px 6px;
+  padding: 8px;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
 }
@@ -539,13 +549,13 @@ p {
 }
 .search svg {
   position: absolute;
-  left: 7px;
+  left: 10px;
   color: var(--muted);
   pointer-events: none;
 }
 .search .input {
   width: 100%;
-  padding-left: 24px;
+  padding-left: 34px;
 }
 .entries-list {
   flex: 1;
@@ -588,7 +598,7 @@ p {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .code {
@@ -598,7 +608,7 @@ p {
   border-radius: var(--radius);
   background: var(--surface);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.45;
   tab-size: 2;
 }
@@ -622,7 +632,7 @@ pre.value {
 .fields label {
   display: grid;
   gap: 2px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .fields label > * {
@@ -661,13 +671,14 @@ pre.value {
   white-space: pre-wrap;
   margin-top: 4px;
 }
+/* Stays a list item so the disclosure triangle shows; padding gives the 36px target. */
 .schema summary {
+  padding: 8px 0;
   cursor: pointer;
 }
 
 /* ── Tiers ─────────────────────────────────────────────── */
 @container app (max-width: 239px) {
-  .status .fact,
   .row-main .meta,
   .hide-tiny,
   .list-tools.secondary .btn,
@@ -677,8 +688,12 @@ pre.value {
   .toolbar {
     padding: 3px;
   }
+  .tab {
+    padding: 0 9px;
+  }
   .ns-select {
-    max-width: 55%;
+    flex: 1 1 0;
+    max-width: none;
   }
 }
 @container app (max-width: 360px) {
@@ -687,13 +702,14 @@ pre.value {
   }
 }
 @container app (max-width: 479px) {
+  .status .fact,
   .hide-narrow {
     display: none;
   }
 }
 @container app (min-width: 480px) {
   .btn.collapsible {
-    padding: 0 8px;
+    padding: 0 12px;
   }
   .btn.collapsible .label {
     display: inline;
@@ -728,7 +744,7 @@ pre.value {
     align-items: baseline;
   }
   .entries-list .row-main .meta {
-    font-size: 12px;
+    font-size: var(--text-sm);
   }
 }
 @container app (min-width: 720px) {
@@ -753,7 +769,7 @@ pre.value {
 }
 @container app (min-width: 900px) {
   .entries {
-    grid-template-columns: minmax(150px, 1fr) minmax(240px, 3fr) minmax(0, 4fr);
+    grid-template-columns: minmax(180px, 1fr) minmax(240px, 3fr) minmax(0, 4fr);
   }
   .ns-side {
     display: flex;
@@ -784,15 +800,22 @@ pre.value {
     grid-template-columns: minmax(180px, 1fr) minmax(320px, 3fr) minmax(0, 6fr);
   }
 }
+/* Short frames drop secondary rows instead of shrinking controls, so the list keeps room. */
 @media (max-height: 240px) {
   .meta-line,
   .list-tools.secondary,
+  .list-tools.pager,
   .banner .notice,
   .panel .muted.small {
     display: none;
   }
   .panel {
     padding-top: 2px;
+  }
+}
+@media (max-height: 200px) {
+  .status {
+    display: none;
   }
 }
 

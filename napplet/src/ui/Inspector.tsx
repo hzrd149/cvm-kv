@@ -122,7 +122,7 @@ export function Inspector({ session, saved, update, busy, onLogin, onSession, on
               title={t.label}
               onClick={() => setTab(t.id)}
             >
-              <t.icon aria-hidden size={14} />
+              <t.icon aria-hidden size={18} />
               <span className="label">{t.label}</span>
             </button>
           ))}

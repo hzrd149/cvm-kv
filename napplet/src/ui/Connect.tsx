@@ -89,7 +89,7 @@ export function Connect({ user, saved, update, phase, error, mismatch, status, o
               {saved.servers.map((server) => (
                 <li key={server.pubkey} className="row">
                   <button type="button" className="row-main" disabled={!!phase} onClick={() => onConnect(server)}>
-                    <ServerIcon aria-hidden size={14} />
+                    <ServerIcon aria-hidden size={18} />
                     <span className="key mono">{shortKey(server.pubkey)}</span>
                     <span className="meta">
                       {server.relays.join(', ')} · {ago(server.lastUsed)}

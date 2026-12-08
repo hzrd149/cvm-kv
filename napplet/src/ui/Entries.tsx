@@ -310,7 +310,7 @@ export function Entries({
       <section className="list-pane" aria-label={`Entries in ${namespace}`}>
         <div className="list-tools">
           <span className="search">
-            <SearchIcon aria-hidden size={13} />
+            <SearchIcon aria-hidden size={18} />
             <input
               ref={filterInput}
               className="input"
@@ -385,13 +385,15 @@ export function Entries({
         <ul className="rows entries-list" role="listbox" aria-label="Keys" aria-busy={!!busy}>
           {shown.map((entry) => (
             <li key={entry.key} role="option" aria-selected={entry.key === selected} className="row">
-              <input
-                type="checkbox"
-                className="checkbox"
-                checked={checked.has(entry.key)}
-                onChange={() => toggle(entry.key)}
-                aria-label={`Select ${entry.key}`}
-              />
+              <label className="check">
+                <input
+                  type="checkbox"
+                  className="checkbox"
+                  checked={checked.has(entry.key)}
+                  onChange={() => toggle(entry.key)}
+                  aria-label={`Select ${entry.key}`}
+                />
+              </label>
               <button type="button" className="row-main" onClick={() => select(entry.key)}>
                 <span className="key mono">{entry.key}</span>
                 <span className="meta mono">{preview(entry.value)}</span>
@@ -422,7 +424,7 @@ export function Entries({
             disabled={!!busy}
           />
         )}
-        <div className="list-tools">
+        <div className="list-tools pager">
           {busy.startsWith('Loading all') ? (
             <Button icon={XIcon} label="Stop" wide onClick={() => (stop.current = true)} />
           ) : (
@@ -441,7 +443,7 @@ export function Entries({
           )}
           <span className="spacer" />
           <select
-            className="select small"
+            className="select"
             value={limit}
             onChange={(e) => setLimit(Number(e.target.value))}
             aria-label="Page size"

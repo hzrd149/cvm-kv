@@ -20,9 +20,9 @@ export function SchemaTable({ checks }: { checks: SchemaCheck[] }) {
           <tr key={check.name} className={check.ok ? '' : 'bad'}>
             <td className="mono">
               {check.ok ? (
-                <CircleCheckIcon className="ok-icon" size={12} aria-label="matches" />
+                <CircleCheckIcon className="ok-icon" size={16} aria-label="matches" />
               ) : (
-                <CircleXIcon className="bad-icon" size={12} aria-label="differs" />
+                <CircleXIcon className="bad-icon" size={16} aria-label="differs" />
               )}{' '}
               {check.name}
             </td>

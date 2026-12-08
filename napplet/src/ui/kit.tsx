@@ -22,7 +22,7 @@ export function Button({ icon: Icon, label, variant, wide, iconOnly, className, 
       className={['btn', variant, Icon && !wide && !iconOnly ? 'collapsible' : '', className].filter(Boolean).join(' ')}
       {...props}
     >
-      {Icon && <Icon aria-hidden size={14} />}
+      {Icon && <Icon aria-hidden size={18} />}
       {!iconOnly && <span className="label">{label}</span>}
     </button>
   );
