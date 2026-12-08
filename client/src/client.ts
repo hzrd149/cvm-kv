@@ -4,16 +4,10 @@ import { ApplesauceRelayPool } from '@contextvm/sdk/relay';
 import { NostrClientTransport } from '@contextvm/sdk/transport';
 import { SimplePool } from 'nostr-tools/pool';
 import { AUTH_HASHES, KV_HASHES } from '../../spec/protocol.ts';
-import type { KvCall } from './index.ts';
+import { InvalidTokenError, type KvCall } from './index.ts';
 import release from '../../deno.json' with { type: 'json' };
 
-/** The server rejected a saved login token. Retry login without it to request a fresh proof. */
-export class InvalidTokenError extends Error {
-  constructor() {
-    super('invalid token');
-    this.name = 'InvalidTokenError';
-  }
-}
+export { InvalidTokenError };
 
 export interface KvConnection {
   call: KvCall;

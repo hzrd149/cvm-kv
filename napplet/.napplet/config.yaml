@@ -1,0 +1,39 @@
+version: 1
+sourceDir: .
+# Write relays from the publisher's kind 10002 relay list.
+relays:
+  - wss://relay.damus.io
+  - wss://relay.ditto.pub
+  - wss://relay.napplet.soy
+# The publisher's kind 10063 Blossom server list.
+blossomServers:
+  - https://cdn.hzrd149.com
+  - https://blossom.primal.net
+  - https://blossom.ditto.pub
+defaultTarget: named
+named:
+  - napplet-cvm-kv
+discover:
+  enabled: true
+  roots:
+    - .
+signing:
+  mode: interactive
+  keyReference: 266815e0c9210dfa324c6cba3573b14bee49da4209a9456f9484e5106cd408a5
+  pubkey: 266815e0c9210dfa324c6cba3573b14bee49da4209a9456f9484e5106cd408a5
+  relays:
+    - wss://bucket.coracle.social
+conformance:
+  command: napplet-conformance
+paja:
+  command: kehto
+metadata:
+  name: napplet-cvm-kv
+  title: KV Inspector
+  description: Inspect and manage your cvm-kv store over ContextVM
+  archetypes: []
+  topics:
+    - key-value
+    - storage
+    - contextvm
+    - cvm

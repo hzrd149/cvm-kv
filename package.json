@@ -1,6 +1,6 @@
 {
   "name": "cvm-kv",
-  "workspaces": ["client", "server", "spec"],
+  "workspaces": ["client", "server", "spec", "napplet"],
   "type": "module",
   "private": true,
   "scripts": {
@@ -9,10 +9,14 @@
     "server:dev": "bun --watch server/index.ts",
     "server:test": "bun test ./server/tests",
     "server:hashes": "bun server/src/hashes.ts",
-    "client:build": "bun build ./client/src/index.ts ./client/src/client.ts ./client/src/keyv.ts --target browser --outdir ./client/dist",
-    "client:test": "bun test ./tests/client-bundle.test.ts ./tests/relay.test.ts",
+    "client:build": "bun build ./client/src/index.ts ./client/src/client.ts ./client/src/keyv.ts ./client/src/napplet.ts --target browser --outdir ./client/dist",
+    "client:test": "bun test ./tests/client-bundle.test.ts ./tests/napplet.test.ts ./tests/relay.test.ts",
     "client:check:jsr": "deno publish --no-lock --dry-run --allow-dirty",
     "client:publish": "deno publish --no-lock",
+    "napplet:dev": "bun run --cwd napplet dev",
+    "napplet:build": "bun run --cwd napplet build",
+    "napplet:test:conformance": "bun run --cwd napplet test:conformance",
+    "napplet:type-check": "bun run --cwd napplet type-check",
     "hashes": "bun run server:hashes",
     "test": "bun test",
     "typecheck": "bun check"
@@ -24,6 +28,7 @@
     "keyv": "^6",
     "nostr-tools": "^2.26.0",
     "@types/bun": "latest",
-    "typescript": "^7"
+    "typescript": "^7",
+    "@contextvm/mcp-sdk": "^1.30.0"
   }
 }

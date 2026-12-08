@@ -26,5 +26,7 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noPropertyAccessFromIndexSignature": false
-  }
+  },
+  // The napplet is a browser build with its own tsconfig: `bun run napplet:type-check`.
+  "exclude": ["napplet", "node_modules"]
 }

@@ -5,6 +5,7 @@
   "imports": {
     "@contextvm/mcp-sdk/client": "npm:@contextvm/mcp-sdk@^1.30.0/client",
     "@contextvm/sdk/core": "npm:@contextvm/sdk@^0.14.3/core",
+    "@contextvm/sdk/core/utils/common-schema": "npm:@contextvm/sdk@^0.14.3/core/utils/common-schema",
     "@contextvm/sdk/relay": "npm:@contextvm/sdk@^0.14.3/relay",
     "@contextvm/sdk/transport": "npm:@contextvm/sdk@^0.14.3/transport",
     "nostr-tools/pool": "npm:nostr-tools@^2.26.0/pool",
@@ -14,7 +15,8 @@
   "exports": {
     ".": "./client/src/index.ts",
     "./nostr": "./client/src/client.ts",
-    "./keyv": "./client/src/keyv.ts"
+    "./keyv": "./client/src/keyv.ts",
+    "./napplet": "./client/src/napplet.ts"
   },
   "publish": {
     "include": ["deno.json", "README.md", "client/README.md", "client/CHANGELOG.md", "server/README.md", "server/CHANGELOG.md", "client/LICENSE", "client/src/", "spec/README.md", "spec/protocol.ts", "spec/v1/tool-hashes.json"]

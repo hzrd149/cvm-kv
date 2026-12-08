@@ -109,12 +109,37 @@ Use fewer keys per request when values are large. If you split writes, each requ
 
 Use `await connection.call('has_many', { namespace: 'preferences', keys: ['theme'] })` to work with the [wire tools](../spec/README.md) directly. Raw calls return the successful tool's `structuredContent` (here, `{results: [true]}` if the key exists) and reject on errors.
 
-If a host already provides an authenticated transport, pass a `KvCall` with that same behavior to `createKv` or `CvmKeyv`. This lets a sandbox use a host-owned session without opening sockets in the app. A ready-made napplet shell adapter is not yet shipped.
+If a host already provides an authenticated transport, pass a `KvCall` with that same behavior to `createKv` or `CvmKeyv`. This lets a sandbox use a host-owned session without opening sockets in the app.
 
-For a napplet, import `createKv` from `@hzrd149/cvm-kv` and use `import type { KvCall }` if you need the caller type. The root has no runtime dependencies. Import `/keyv` only for Keyv integration; it adds Keyv and Hookified. Keep `/nostr` out of the iframe: `connect` and `discover` are for apps that manage their own relay connections.
+## Napplets
+
+In a [napplet](https://github.com/napplet/napplet) (a sandboxed NIP-5D iframe), the shell owns the relays, the session key, and the user's signer. Pass the `@napplet/sdk` domain objects to `nappletConnect` from `/napplet`:
+
+```ts
+import { cvm, identity, outbox } from '@napplet/sdk';
+import { createKv, InvalidTokenError } from '@hzrd149/cvm-kv';
+import { nappletConnect } from '@hzrd149/cvm-kv/napplet';
+
+// The server's hex pubkey and relays, e.g. from its nprofile.
+const connection = await nappletConnect({ cvm, identity, outbox }, { pubkey, relays });
+const { token } = await connection.login(savedToken).catch(error => {
+  if (!(error instanceof InvalidTokenError)) throw error;
+  return connection.login(); // the shell asks the user to sign a fresh proof
+});
+const prefs = createKv(connection.call, 'preferences');
+```
+
+- `nappletConnect` lists the tools through NAP-CVM and checks all nine against the v1 manifest. On a mismatch it throws `IncompatibleSchemaError`, whose `checks` compare each expected and live hash; pass `{ verify: false }` to connect anyway. `connection.schemas` keeps the comparison either way.
+- `login()` calls `auth_challenge`, has the shell sign the proof through NAP-OUTBOX (`outbox.publish` to the server's relays only, never the user's outbox), and logs in. The shell's session key is not visible to the napplet, so the challenge's `session` is checked only for shape. `login(token)` resumes without a signature.
+- Every call first checks that the shell still has the same user signed in, and fails with `Shell identity changed; reconnect` otherwise. Payments are always denied.
+- `connection.call` is a `KvCall` for `createKv` or `CvmKeyv`. `connection.raw(name, args)` returns the unmodified tool result, errors included.
+
+The napplet needs the `cvm`, `identity` and `outbox` domains, and the server address needs at least one relay for the login proof. The adapter is written against structural types, so this package has no `@napplet/sdk` dependency, and `/napplet` imports only the CEP-15 schema hash function (canonical JSON and SHA-256), not the ContextVM transport. The repository's [KV Inspector napplet](https://github.com/hzrd149/cvm-kv/tree/master/napplet) is a complete store inspector built on it.
+
+The root has no runtime dependencies. Import `/keyv` only for Keyv integration; it adds Keyv and Hookified. Keep `/nostr` out of the iframe: `connect` and `discover` are for apps that manage their own relay connections.
 
 ## Development and publishing
 
-Run commands from the repository root. `bun run client:build` bundles all three browser entry points. `TEST_RELAY=ws://localhost:10547 bun run client:test` exercises the typed and Keyv clients against a local relay.
+Run commands from the repository root. `bun run client:build` bundles all four browser entry points. `TEST_RELAY=ws://localhost:10547 bun run client:test` exercises the typed and Keyv clients against a local relay.
 
 To prepare a JSR release, install Bun and Deno 2, run `bun install --frozen-lockfile`, then `bun run client:check:jsr`. This dry run checks public types and lists the files to upload. `deno.json` defines the version, exports, and publish allowlist. For subsequent releases, bump the version and commit the release changes. Run `bun run client:publish` from a clean tree with publish access to `@hzrd149`. The client is [MIT licensed](LICENSE).

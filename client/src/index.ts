@@ -1,3 +1,11 @@
+/** The server rejected a saved login token. Retry login without it to request a fresh proof. */
+export class InvalidTokenError extends Error {
+  constructor() {
+    super('invalid token');
+    this.name = 'InvalidTokenError';
+  }
+}
+
 /** An authenticated caller returning the tool's structured content or rejecting on error. */
 export type KvCall = <T>(name: string, args: Record<string, unknown>) => Promise<T>;
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue };
