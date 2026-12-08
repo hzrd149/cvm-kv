@@ -35,11 +35,16 @@ From the repository root:
 
 ```sh
 bun install --frozen-lockfile
-bun run napplet:dev               # Kehto Paja runtime with Vite HMR; opens the runtime URL
+bun run napplet:dev                  # Kehto Paja runtime with Vite HMR; opens the runtime URL
+bun run napplet:dev:vite             # Vite alone (an asset server, not a napplet runtime)
 bun run napplet:type-check
-bun test ./napplet/tests          # pure modules; also part of the root `bun test`
-bun run napplet:build             # one self-contained dist/index.html plus .nip5a-manifest.json
-bun run napplet:test:conformance  # build, then NIP-5D conformance in Chromium
+bun run napplet:test                 # pure modules; also part of the root `bun test`
+bun run napplet:build                # one self-contained dist/index.html plus .nip5a-manifest.json
+bun run napplet:preview              # serve the built dist/
+bun run napplet:test:conformance     # build, then NIP-5D conformance in Chromium
+bun run napplet:test:conformance:ui  # live conformance report, rebuilding on change
+bun run napplet:deploy --dry-run     # build and show the manifest that would be published
+bun run napplet:deploy               # build, sign with the configured signer, publish
 ```
 
-Paja's identity starts anonymous, so the inspector shows its signed-out state; `bun run dev --identity-mode fixed --identity-pubkey <hex>` (from `napplet/`) previews the signed-in screens. Other options, such as `--theme light`, are forwarded to `kehto paja` the same way; `PAJA_RELAYS` and `PAJA_NO_OPEN=1` change the relays and skip opening a browser. Deployment metadata is in `.napplet/config.yaml`.
+Paja's identity starts anonymous, so the inspector shows its signed-out state; `bun run dev --identity-mode fixed --identity-pubkey <hex>` (from `napplet/`) previews the signed-in screens. Other options, such as `--theme light`, are forwarded to `kehto paja` the same way; `PAJA_RELAYS` and `PAJA_NO_OPEN=1` change the relays and skip opening a browser. Deployment metadata (relays, Blossom servers, signer) is in `.napplet/config.yaml`. `napplet:deploy` downloads the napplet CLI release pinned in `scripts/deploy.ts`, checks its SHA-256, and caches it under `node_modules/.cache/napplet/`; extra arguments go to `napplet deploy`, which defaults here to `--format current --no-zapstore`.

@@ -12,7 +12,8 @@
     "test": "bun test ./tests",
     "test:conformance": "bun run build && bun run --bun napplet-conformance ./dist",
     "test:conformance:ui": "bun run --bun napplet-conformance --ui . --exec \"bun run build --watch\"",
-    "type-check": "bun check"
+    "type-check": "bun check",
+    "deploy": "bun run build && bun scripts/deploy.ts"
   },
   "dependencies": {
     "@hzrd149/cvm-kv": "workspace:*",
